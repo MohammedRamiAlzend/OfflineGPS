@@ -1,0 +1,63 @@
+﻿@page "/Counter"
+@using MauiApp1.Services
+@inject ILocationService LocationService
+@inject IConnectivity Connectivity
+
+<h3>Offline GPS Location</h3>
+
+@if (location is null)
+{
+    <p>Location not available yet.</p>
+}
+else
+{
+    <p><strong>Latitude:</strong> @location.Latitude</p>
+    <p><strong>Longitude:</strong> @location.Longitude</p>
+    <p><strong>Altitude:</strong> @location.Altitude meters</p>
+    <p><strong>Accuracy:</strong> @location.Accuracy meters</p>
+    <p><strong>Network Status:</strong> @(isOnline ? "Online" : "Offline")</p>
+}
+
+<button @onclick="GetLocation" disabled="@isGettingLocation">
+    @(isGettingLocation ? "Getting..." : "Get GPS Location")
+</button>
+
+@code {
+    private Location? location;
+    private bool isGettingLocation;
+    private bool isOnline;
+
+    protected override void OnInitialized()
+    {
+        Connectivity.ConnectivityChanged += OnConnectivityChanged;
+        isOnline = Connectivity.NetworkAccess == NetworkAccess.Internet;
+    }
+
+    private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
+    {
+        isOnline = e.NetworkAccess == NetworkAccess.Internet;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task GetLocation()
+    {
+        isGettingLocation = true;
+        StateHasChanged();
+
+        try
+        {
+            // Works even when offline!
+            location = await LocationService.GetOfflineLocationAsync();
+        }
+        finally
+        {
+            isGettingLocation = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        Connectivity.ConnectivityChanged -= OnConnectivityChanged;
+    }
+}
